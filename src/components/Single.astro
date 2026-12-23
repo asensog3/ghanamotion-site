@@ -1,0 +1,59 @@
+---
+// A single post or page.
+import Base from '../layouts/Base.astro';
+import PostCard from './PostCard.astro';
+import Comments from './Comments.astro';
+import { authorOf, featuredImage, formatDate, getPosts, localize, pathOf, postTerms, stripTags, type WPPost } from '../lib/wp';
+interface Props { post: WPPost }
+const { post } = Astro.props;
+const origin = Astro.url.origin;
+const isPost = post.type === 'post';
+const img = isPost ? featuredImage(post, 'large') : undefined;
+const cats = postTerms(post, 'category');
+const tags = postTerms(post, 'post_tag');
+const author = authorOf(post);
+const related = isPost && cats[0]
+  ? (await getPosts({ categories: cats[0].id, exclude: post.id, perPage: 6 }).catch(() => ({ items: [] as WPPost[] }))).items
+  : [];
+const url = encodeURIComponent(new URL(pathOf(post.link), origin).href);
+const text = encodeURIComponent(stripTags(post.title.rendered));
+const share = [
+  { label: 'Facebook', href: `https://www.facebook.com/sharer/sharer.php?u=${url}` },
+  { label: 'X', href: `https://x.com/intent/post?url=${url}&text=${text}` },
+  { label: 'WhatsApp', href: `https://wa.me/?text=${text}%20${url}` },
+  { label: 'LinkedIn', href: `https://www.linkedin.com/sharing/share-offsite/?url=${url}` },
+];
+const isContact = post.content.rendered.includes('wpcf7');
+---
+<Base title={stripTags(post.title.rendered)} yoast={post.yoast_head_json}>
+  <article class="single">
+    <header>
+      {cats[0] && <a class="kicker" href={pathOf(cats[0].link)}>{cats[0].name}</a>}
+      <h1 set:html={post.title.rendered} />
+      {isPost && (
+        <p class="meta">
+          {author && <><a href={pathOf(author.link)}>{author.name}</a> · </>}
+          <time datetime={post.date}>{formatDate(post.date)}</time>
+        </p>
+      )}
+    </header>
+    {img && <img class="hero" src={img.src} width={img.width} height={img.height} alt={img.alt} fetchpriority="high" decoding="async" />}
+    <div class="content" set:html={localize(post.content.rendered, origin)} />
+    {isPost && (
+      <>
+        <p class="share">Share: {share.map((s, i) => (<>{i > 0 && ' · '}<a href={s.href} target="_blank" rel="noopener">{s.label}</a></>))}</p>
+        {tags.length > 0 && (
+          <p class="tags">{tags.map((t) => <a href={pathOf(t.link)}>#{t.name}</a>)}</p>
+        )}
+      </>
+    )}
+  </article>
+  {isPost && <Comments post={post} />}
+  {related.length > 0 && (
+    <section class="related">
+      <h2>You might also like</h2>
+      <div class="grid">{related.map((p) => <PostCard post={p} />)}</div>
+    </section>
+  )}
+  {isContact && <script src="/scripts/cf7.js" defer is:inline />}
+</Base>

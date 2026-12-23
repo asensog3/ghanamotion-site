@@ -1,0 +1,20 @@
+---
+import { authorOf, featuredImage, formatDate, pathOf, postTerms, stripTags, type WPPost } from '../lib/wp';
+interface Props { post: WPPost; eager?: boolean }
+const { post, eager = false } = Astro.props;
+const img = featuredImage(post);
+const cat = postTerms(post, 'category')[0];
+---
+<article class="card">
+  <a href={pathOf(post.link)} class="card-img" tabindex="-1" aria-hidden="true">
+    {img ? (
+      <img src={img.src} width={img.width} height={img.height} alt={img.alt} loading={eager ? 'eager' : 'lazy'} decoding="async" fetchpriority={eager ? 'high' : undefined} />
+    ) : <span class="img-empty" />}
+  </a>
+  <div class="card-body">
+    {cat && <a class="kicker" href={pathOf(cat.link)}>{cat.name}</a>}
+    <h2 class="card-title"><a href={pathOf(post.link)} set:html={post.title.rendered} /></h2>
+    <p class="meta">{authorOf(post)?.name && <>{authorOf(post)?.name} · </>}<time datetime={post.date}>{formatDate(post.date)}</time></p>
+    <p class="excerpt">{stripTags(post.excerpt.rendered).slice(0, 160)}</p>
+  </div>
+</article>

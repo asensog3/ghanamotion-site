@@ -1,0 +1,11 @@
+---
+import Archive from '../../../../components/Archive.astro';
+import { getPosts, getUserBySlug } from '../../../../lib/wp';
+import { pageNum } from '../../../../lib/pageNum';
+const n = pageNum(Astro.params.n);
+const user = n ? await getUserBySlug(Astro.params.slug!).catch(() => undefined) : undefined;
+if (!n || !user) return Astro.rewrite('/404');
+const result = await getPosts({ author: user.id, page: n });
+if (!result.items.length) return Astro.rewrite('/404');
+---
+<Archive title={`${user.name} - Page ${n} - Ghanamotion.com`} heading={user.name} base={`/author/${user.slug}/`} page={n} result={result} />

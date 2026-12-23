@@ -1,0 +1,121 @@
+---
+import '../styles/global.css';
+import { ADSENSE_CLIENT, GA_ID } from 'astro:env/server';
+import { localize, type YoastHead } from '../lib/wp';
+import { SITE_NAME, SOCIAL, TAGLINE } from '../lib/site';
+
+interface Props {
+  title: string;
+  description?: string;
+  yoast?: YoastHead;
+  noindex?: boolean;
+}
+
+const { title, description, yoast, noindex } = Astro.props;
+const origin = Astro.url.origin;
+const fix = (s?: string) => (s ? localize(s, origin) : undefined);
+
+const pageTitle = yoast?.title ?? title;
+const metaDescription = yoast?.description ?? description;
+const canonical = fix(yoast?.canonical) ?? new URL(Astro.url.pathname, origin).href;
+const ogImage = yoast?.og_image?.[0];
+const robots = noindex ? 'noindex, follow' : yoast?.robots ? Object.values(yoast.robots).join(', ') : 'index, follow';
+const schema = yoast?.schema ? fix(JSON.stringify(yoast.schema)) : undefined;
+
+const nav = [
+  { href: '/', label: 'Home' },
+  { href: '/music/', label: 'Music' },
+  { href: '/news/', label: 'News' },
+  { href: '/lyrics/', label: 'Lyrics' },
+  { href: '/contact-us/', label: 'Contact Us' },
+];
+const path = Astro.url.pathname;
+const year = new Date().getUTCFullYear();
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    {metaDescription && <meta name="description" content={metaDescription} />}
+    <meta name="robots" content={robots} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/wp-content/uploads/2022/08/cropped-favicon-1-270x270.png" />
+    <link rel="alternate" type="application/rss+xml" title="Ghanamotion.com" href="/feed/" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:type" content={yoast?.og_type ?? 'website'} />
+    <meta property="og:title" content={yoast?.og_title ?? pageTitle} />
+    {(yoast?.og_description ?? metaDescription) && <meta property="og:description" content={yoast?.og_description ?? metaDescription} />}
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content="Ghanamotion.com" />
+    {ogImage && <meta property="og:image" content={fix(ogImage.url)} />}
+    {ogImage?.width && <meta property="og:image:width" content={String(ogImage.width)} />}
+    {ogImage?.height && <meta property="og:image:height" content={String(ogImage.height)} />}
+    <meta name="twitter:card" content={yoast?.twitter_card ?? 'summary_large_image'} />
+    {yoast?.article_published_time && <meta property="article:published_time" content={yoast.article_published_time} />}
+    {yoast?.article_modified_time && <meta property="article:modified_time" content={yoast.article_modified_time} />}
+    {schema && <script type="application/ld+json" set:html={schema} />}
+    {ADSENSE_CLIENT && (
+      <script async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`} crossorigin="anonymous" />
+    )}
+    {GA_ID && (
+      <>
+        <script async src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} />
+        <script is:inline define:vars={{ GA_ID }}>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', GA_ID);
+        </script>
+      </>
+    )}
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap header-row">
+        <a class="logo" href="/">Ghana<span>motion</span></a>
+        <nav aria-label="Main">
+          <ul>
+            {nav.map((n) => (
+              <li><a href={n.href} aria-current={(n.href === '/' ? path === '/' : path.startsWith(n.href)) ? 'page' : undefined}>{n.label}</a></li>
+            ))}
+          </ul>
+        </nav>
+        <form class="search" action="/" method="get" role="search">
+          <label class="sr-only" for="s">Search</label>
+          <input id="s" name="s" type="search" placeholder="Search songs, artists…" value={Astro.url.searchParams.get('s') ?? ''} />
+        </form>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        {SOCIAL.length > 0 && (
+          <p>{SOCIAL.map((s, i) => (<>{i > 0 && ' · '}<a href={s.href} rel="noopener">{s.label}</a></>))}</p>
+        )}
+        <p><a href="/privacy-policy/">Privacy and Cookie Policy</a> · <a href="/contact-us/">Contact Us</a></p>
+        <p>© {year} {SITE_NAME}, {TAGLINE}</p>
+      </div>
+    </footer>
+
+    <div id="cookie-banner" class="cookie" hidden>
+      <p>We use cookies to run the site and show ads. <a href="/privacy-policy/">Learn more</a></p>
+      <button type="button" id="cookie-ok">I agree</button>
+    </div>
+    <script is:inline>
+      (function () {
+        var b = document.getElementById('cookie-banner');
+        if (!localStorage.getItem('gm-cookies-ok')) b.hidden = false;
+        document.getElementById('cookie-ok').addEventListener('click', function () {
+          localStorage.setItem('gm-cookies-ok', '1');
+          b.hidden = true;
+        });
+      })();
+    </script>
+  </body>
+</html>

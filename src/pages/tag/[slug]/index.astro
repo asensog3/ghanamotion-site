@@ -1,0 +1,8 @@
+---
+import Archive from '../../../components/Archive.astro';
+import { getPosts, getTagBySlug } from '../../../lib/wp';
+const tag = await getTagBySlug(Astro.params.slug!);
+if (!tag) return Astro.rewrite('/404');
+const result = await getPosts({ tags: tag.id, page: 1 });
+---
+<Archive title={`${tag.name} - Ghanamotion.com`} heading={`#${tag.name}`} base={`/tag/${tag.slug}/`} page={1} result={result} yoast={tag.yoast_head_json} />

@@ -1,0 +1,8 @@
+---
+import Archive from '../../../components/Archive.astro';
+import { getPosts, getUserBySlug } from '../../../lib/wp';
+const user = await getUserBySlug(Astro.params.slug!).catch(() => undefined);
+if (!user) return Astro.rewrite('/404');
+const result = await getPosts({ author: user.id, page: 1 });
+---
+<Archive title={`${user.name} - Ghanamotion.com`} heading={user.name} intro={user.description} base={`/author/${user.slug}/`} page={1} result={result} yoast={user.yoast_head_json} />

@@ -1,0 +1,15 @@
+---
+import Archive from '../components/Archive.astro';
+import { getPosts } from '../lib/wp';
+const s = Astro.url.searchParams.get('s')?.trim() || undefined;
+const result = await getPosts({ page: 1, search: s });
+---
+<Archive
+  title={s ? `Search results for “${s}” - Ghanamotion.com` : "Ghanamotion.com - Ghana's Premier Music Site"}
+  heading={s ? `Search results for “${s}”` : undefined}
+  base="/"
+  page={1}
+  result={result}
+  query={s ? `?s=${encodeURIComponent(s)}` : ''}
+  noindex={!!s}
+/>

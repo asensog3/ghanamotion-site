@@ -1,0 +1,50 @@
+---
+// Shows approved comments from WordPress and sends new ones to WordPress's own comment
+// handler (wp-comments-post.php, passed through by the middleware), so Akismet still filters spam.
+import { formatDate, getComments, type WPComment, type WPPost } from '../lib/wp';
+interface Props { post: WPPost }
+const { post } = Astro.props;
+const comments = await getComments(post.id);
+const byParent = new Map<number, WPComment[]>();
+for (const c of comments) byParent.set(c.parent, [...(byParent.get(c.parent) ?? []), c]);
+const top = byParent.get(0) ?? [];
+const pending = Astro.url.searchParams.has('unapproved');
+const open = post.comment_status !== 'closed';
+---
+<section class="comments" id="comments">
+  <h2>{comments.length ? `${comments.length} comment${comments.length === 1 ? '' : 's'}` : 'Comments'}</h2>
+  {pending && <p class="notice">Thanks, your comment is waiting for approval.</p>}
+  <ol class="comment-list">
+    {top.map((c) => (
+      <li id={`comment-${c.id}`}>
+        <p class="meta"><strong>{c.author_name}</strong> · {formatDate(c.date)}</p>
+        <div set:html={c.content.rendered} />
+        {(byParent.get(c.id) ?? []).length > 0 && (
+          <ol>
+            {(byParent.get(c.id) ?? []).map((r) => (
+              <li id={`comment-${r.id}`}>
+                <p class="meta"><strong>{r.author_name}</strong> · {formatDate(r.date)}</p>
+                <div set:html={r.content.rendered} />
+              </li>
+            ))}
+          </ol>
+        )}
+      </li>
+    ))}
+  </ol>
+  {open && (
+    <form class="comment-form" action="/wp-comments-post.php" method="post">
+      <h3>Leave a reply</h3>
+      <label>Comment<textarea name="comment" rows="5" required maxlength="65525" /></label>
+      <div class="two">
+        <label>Name<input name="author" required maxlength="245" autocomplete="name" /></label>
+        <label>Email<input name="email" type="email" required maxlength="100" autocomplete="email" /></label>
+      </div>
+      <label>Website (optional)<input name="url" type="url" maxlength="200" /></label>
+      <input type="hidden" name="comment_post_ID" value={String(post.id)} />
+      <input type="hidden" name="comment_parent" value="0" />
+      <p class="small">Your email address will not be published.</p>
+      <button type="submit">Post comment</button>
+    </form>
+  )}
+</section>

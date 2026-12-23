@@ -1,0 +1,11 @@
+---
+import Archive from '../../components/Archive.astro';
+import { getPosts } from '../../lib/wp';
+import { pageNum } from '../../lib/pageNum';
+const n = pageNum(Astro.params.n);
+if (!n) return Astro.rewrite('/404');
+const s = Astro.url.searchParams.get('s')?.trim() || undefined;
+const result = await getPosts({ page: n, search: s });
+if (!result.items.length) return Astro.rewrite('/404');
+---
+<Archive title={`Page ${n} - Ghanamotion.com`} base="/" page={n} result={result} query={s ? `?s=${encodeURIComponent(s)}` : ''} noindex={!!s} />

@@ -1,0 +1,31 @@
+---
+// One listing page: home feed, a category, a tag, an author or search results.
+import Base from '../layouts/Base.astro';
+import PostCard from './PostCard.astro';
+import Pagination from './Pagination.astro';
+import type { ListResult, WPPost, YoastHead } from '../lib/wp';
+interface Props {
+  heading?: string;
+  intro?: string;
+  title: string;
+  base: string;
+  page: number;
+  result: ListResult<WPPost>;
+  yoast?: YoastHead;
+  query?: string;
+  noindex?: boolean;
+}
+const { heading, intro, title, base, page, result, yoast, query, noindex } = Astro.props;
+---
+<Base title={title} yoast={page === 1 ? yoast : undefined} noindex={noindex}>
+  {heading && <h1 class="archive-title">{heading}</h1>}
+  {intro && <p class="archive-intro">{intro}</p>}
+  {result.items.length === 0 ? (
+    <p>No posts found.</p>
+  ) : (
+    <div class="grid">
+      {result.items.map((post, i) => <PostCard post={post} eager={page === 1 && i < 2} />)}
+    </div>
+  )}
+  <Pagination base={base} page={page} totalPages={result.totalPages} query={query} />
+</Base>

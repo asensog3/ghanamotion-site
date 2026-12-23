@@ -1,0 +1,14 @@
+---
+import Single from '../../components/Single.astro';
+import Archive from '../../components/Archive.astro';
+import { getCategoryBySlug, getPageBySlug, getPostBySlug, getPosts } from '../../lib/wp';
+const slug = Astro.params.slug!;
+const post = (await getPostBySlug(slug)) ?? (await getPageBySlug(slug));
+const category = post ? undefined : await getCategoryBySlug(slug);
+if (!post && !category) return Astro.rewrite('/404');
+const result = category ? await getPosts({ categories: category.id, page: 1 }) : undefined;
+---
+{post && <Single post={post} />}
+{category && result && (
+  <Archive title={`${category.name} - Ghanamotion.com`} heading={category.name} intro={category.description} base={`/${category.slug}/`} page={1} result={result} yoast={category.yoast_head_json} />
+)}
