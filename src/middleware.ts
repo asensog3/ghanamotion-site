@@ -3,6 +3,8 @@
 //    through to WordPress, so old links, Yoast sitemaps and the AI helper keep working.
 // 2. Send people who open /wp-admin/ or /wp-login.php to the WordPress back office.
 // 3. Add the trailing slash WordPress addresses always had (/post-name -> /post-name/).
+// 4. Keep search engines off any address that isn't ghanamotion.com itself (such as the
+//    workers.dev test address), so the test site is never indexed as a copy of the real one.
 import { defineMiddleware } from 'astro:middleware';
 import { WP_ORIGIN } from 'astro:env/server';
 
@@ -23,7 +25,23 @@ const BACK_OFFICE = [/^\/wp-admin(\/|$)/, /^\/wp-login\.php$/];
 // Text answers whose WordPress addresses must be rewritten to this site's address.
 const REWRITE_TYPES = /xml|rss|atom|xsl|text\/plain|json|html/;
 
+const LIVE_HOSTS = new Set(['www.ghanamotion.com', 'ghanamotion.com']);
+
 export const onRequest = defineMiddleware(async (context, next) => {
+  if (LIVE_HOSTS.has(context.url.host)) return route(context, next);
+
+  if (context.url.pathname === '/robots.txt') {
+    return new Response('User-agent: *\nDisallow: /\n', {
+      headers: { 'content-type': 'text/plain; charset=utf-8', 'x-robots-tag': 'noindex, nofollow' },
+    });
+  }
+  const res = await route(context, next);
+  const headers = new Headers(res.headers);
+  headers.set('x-robots-tag', 'noindex, nofollow');
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+});
+
+const route: Parameters<typeof defineMiddleware>[0] = async (context, next) => {
   const url = context.url;
   const path = url.pathname;
   const wp = new URL(WP_ORIGIN);
@@ -46,7 +64,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
 
   return next();
-});
+};
 
 async function passThrough(request: Request, url: URL, wp: URL): Promise<Response> {
   const target = new URL(url.pathname + url.search, wp);
